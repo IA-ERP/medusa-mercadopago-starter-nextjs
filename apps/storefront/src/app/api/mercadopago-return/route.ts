@@ -24,9 +24,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${origin}/${cc}/checkout/mercadopago?${params}`)
   }
 
-  if (!cartId || !/^payses_[A-Za-z0-9]+$/.test(sessionId)) {
+  if (!cartId) {
     // Another browser (e.g. the Mercado Pago app): the webhook will still place the order.
     return NextResponse.redirect(`${origin}/checkout/mercadopago?estado=sin-carro`)
+  }
+
+  if (!/^payses_[A-Za-z0-9]+$/.test(sessionId)) {
+    return NextResponse.redirect(`${origin}/cart`)
   }
 
   const leerCarro = async () =>
@@ -68,12 +72,23 @@ export async function GET(req: NextRequest) {
   // Not placed: read what Mercado Pago reported for the session.
   const despues = await leerCarro()
   const actual = despues?.payment_collection?.payment_sessions?.find(
-    (s) => s.data?.session_id === sessionId
+    (s) => isMercadoPago(s.provider_id) && s.data?.session_id === sessionId
   )
   const estado = String(actual?.data?.status ?? "")
 
-  if (estado === "rejected" || estado === "cancelled") {
-    return NextResponse.redirect(`${origin}${prefijo}/checkout?step=payment&mp_error=${estado}`)
+  // Lost payment: back to the payment step to try again.
+  if (
+    ["rejected", "cancelled", "refunded", "charged_back"].includes(estado) ||
+    actual?.status === "error" ||
+    actual?.status === "canceled"
+  ) {
+    return NextResponse.redirect(`${origin}${prefijo}/checkout?step=payment&mp_error=1`)
+  }
+
+  // Approved by Mercado Pago but Medusa could not place the order (stock, shipping, amount…): after a
+  // few tries for the webhook race, say so instead of waiting.
+  if ((estado === "approved" || estado === "authorized") && intento >= 3) {
+    return esperar(cc, "error-pedido")
   }
 
   if (intento >= MAX_INTENTOS) {

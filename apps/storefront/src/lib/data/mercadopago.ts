@@ -1,45 +1,47 @@
 "use server"
 
+import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
-import {
-  getApprovalUrl,
-  getMercadoPagoSession,
-} from "@ia-erp/medusa-mercadopago-storefront/core"
-import { initiatePaymentSession, retrieveCart } from "./cart"
-
-const CAMPOS =
-  "id,total,currency_code,*payment_collection,*payment_collection.payment_sessions"
+import { ensureMercadoPagoSession } from "@ia-erp/medusa-mercadopago-storefront/core"
+import { initiatePaymentSession } from "./cart"
+import { getAuthHeaders, getCartId } from "./cookies"
 
 /**
- * Returns the Mercado Pago Checkout Pro URL for the current cart. If the cart total changed since the
- * payment session was created, the session is refreshed first so the customer pays the right amount.
+ * Returns the Mercado Pago Checkout Pro URL for the current cart. The cart is read fresh (no cache) and
+ * the payment session is reused only if it still matches the cart's total and currency; otherwise it is
+ * created again so the customer always pays the current amount.
  */
 export async function getMercadoPagoCheckoutUrl(): Promise<string> {
-  const cart = await retrieveCart(undefined, CAMPOS)
+  const cartId = await getCartId()
 
-  if (!cart) {
+  if (!cartId) {
     throw new Error("No cart found")
   }
 
-  const session = getMercadoPagoSession(cart)
+  const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+    `/store/carts/${cartId}`,
+    {
+      method: "GET",
+      query: {
+        fields:
+          "id,total,currency_code,completed_at,*payment_collection,*payment_collection.payment_sessions",
+      },
+      headers: { ...(await getAuthHeaders()) },
+      cache: "no-store",
+    }
+  )
 
-  if (!session) {
-    throw new Error("Select Mercado Pago as the payment method again")
-  }
+  const { approvalUrl } = await ensureMercadoPagoSession({
+    cart,
+    sdk: {
+      store: {
+        payment: {
+          initiatePaymentSession: (c, body) =>
+            initiatePaymentSession(c as HttpTypes.StoreCart, body),
+        },
+      },
+    },
+  })
 
-  let url = getApprovalUrl(cart)
-
-  if (!url || Number(session.amount) !== Number(cart.total)) {
-    const { payment_collection } = await initiatePaymentSession(
-      cart as HttpTypes.StoreCart,
-      { provider_id: session.provider_id }
-    )
-    url = getApprovalUrl({ ...cart, payment_collection })
-  }
-
-  if (!url) {
-    throw new Error("Mercado Pago did not return a checkout URL")
-  }
-
-  return url
+  return approvalUrl
 }

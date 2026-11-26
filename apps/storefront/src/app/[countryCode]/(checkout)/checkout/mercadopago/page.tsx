@@ -26,12 +26,18 @@ export default async function MercadoPagoReturn({ params, searchParams }: Props)
     <div className="content-container flex flex-col items-center gap-y-4 py-24 text-center">
       {reintento && <meta httpEquiv="refresh" content={`4;url=${reintento}`} />}
       <h1 className="text-2xl-semi">
-        {procesando ? "Confirming your payment…" : "Your payment is pending"}
+        {procesando
+          ? "Confirming your payment…"
+          : estado === "error-pedido"
+            ? "We could not complete your order"
+            : "Your payment is pending"}
       </h1>
       <p className="text-base-regular text-ui-fg-subtle max-w-md">
         {procesando
           ? "Mercado Pago is confirming your payment. This page updates on its own."
-          : estado === "sin-carro"
+          : estado === "error-pedido"
+            ? "Mercado Pago approved your payment, but the store could not create the order. Please contact the store with your Mercado Pago receipt."
+            : estado === "sin-carro"
             ? "We received your payment from Mercado Pago. You will get the order confirmation by email as soon as it is approved."
             : "If you chose to pay in cash, complete the payment with the voucher from Mercado Pago. We will confirm your order by email as soon as Mercado Pago approves it."}
       </p>
