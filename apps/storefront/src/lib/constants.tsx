@@ -3,6 +3,7 @@ import Bancontact from "@modules/common/icons/bancontact"
 import Ideal from "@modules/common/icons/ideal"
 import PayPal from "@modules/common/icons/paypal"
 import React from "react"
+import { isMercadoPago as esMercadoPago } from "@ia-erp/medusa-mercadopago-storefront/core"
 
 /* Map of payment provider_id to their title and icon. Add in any payment providers you want to use. */
 export const paymentInfoMap: Record<
@@ -54,6 +55,18 @@ const adyenInfo = {
   icon: <CreditCard />,
 }
 
+/*
+ * Mercado Pago (@ia-erp/medusa-payment-mercadopago) registers one provider per country, with the ID
+ * `pp_mercadopago_{country}` (pp_mercadopago_cl, pp_mercadopago_ar…). Checkout Pro offers cards with
+ * installments, debit, cash, Mercado Pago balance and PIX in Brazil.
+ */
+const mercadoPagoInfo = {
+  title: "Mercado Pago",
+  icon: <CreditCard />,
+}
+
+export const isMercadoPago = (providerId?: string) => esMercadoPago(providerId)
+
 export const getPaymentInfo = (providerId?: string) => {
   if (!providerId) {
     return undefined
@@ -65,6 +78,10 @@ export const getPaymentInfo = (providerId?: string) => {
 
   if (isAdyen(providerId)) {
     return adyenInfo
+  }
+
+  if (isMercadoPago(providerId)) {
+    return mercadoPagoInfo
   }
 
   return paymentInfoMap[providerId]

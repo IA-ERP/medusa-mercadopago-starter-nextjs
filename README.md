@@ -1,188 +1,86 @@
-<p align="center">
-  <a href="https://www.medusajs.com">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://user-images.githubusercontent.com/59018053/229103275-b5e482bb-4601-46e6-8142-244f531cebdb.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://user-images.githubusercontent.com/59018053/229103726-e5b529a3-9b3f-4970-8a1f-c6af37f087bf.svg">
-    <img alt="Medusa logo" src="https://user-images.githubusercontent.com/59018053/229103726-e5b529a3-9b3f-4970-8a1f-c6af37f087bf.svg">
-    </picture>
-  </a>
-</p>
-<h1 align="center">
-  Medusa DTC Starter
-</h1>
+# Medusa + Mercado Pago — Starter Next.js
 
-<h4 align="center">
-  <a href="https://docs.medusajs.com">Documentation</a> |
-  <a href="https://www.medusajs.com">Website</a>
-</h4>
+> **English.** Medusa v2 storefront + backend starter with **Mercado Pago Checkout Pro** for Argentina, Brazil,
+> Chile, Colombia, Mexico, Peru and Uruguay. Based on the official [Medusa DTC Starter](https://github.com/medusajs/dtc-starter)
+> (Next.js 16, Medusa 2.23) plus [`@ia-erp/medusa-payment-mercadopago`](https://www.npmjs.com/package/@ia-erp/medusa-payment-mercadopago)
+> and [`@ia-erp/medusa-mercadopago-storefront`](https://www.npmjs.com/package/@ia-erp/medusa-mercadopago-storefront).
+> Built by IA ERP, a certified Mercado Pago Partners developer.
 
-<p align="center">
-  Building blocks for digital commerce
-</p>
-<p align="center">
-  <a href="https://github.com/medusajs/medusa/blob/develop/LICENSE">
-    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Medusa is released under the MIT license." />
-  </a>
-  <a href="https://circleci.com/gh/medusajs/medusa">
-    <img src="https://circleci.com/gh/medusajs/medusa.svg?style=shield" alt="Current CircleCI build status." />
-  </a>
-  <a href="https://github.com/medusajs/medusa/blob/develop/CONTRIBUTING.md">
-    <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat" alt="PRs welcome!" />
-  </a>
-    <a href="https://www.producthunt.com/posts/medusa"><img src="https://img.shields.io/badge/Product%20Hunt-%231%20Product%20of%20the%20Day-%23DA552E" alt="Product Hunt"></a>
-  <a href="https://discord.gg/xpCwq3Kfn8">
-    <img src="https://img.shields.io/badge/chat-on%20discord-7289DA.svg" alt="Discord Chat" />
-  </a>
-  <a href="https://twitter.com/intent/follow?screen_name=medusajs">
-    <img src="https://img.shields.io/twitter/follow/medusajs.svg?label=Follow%20@medusajs" alt="Follow @medusajs" />
-  </a>
-</p>
+Tienda (Next.js) y backend (Medusa) listos para cobrar con **Mercado Pago Checkout Pro**: tarjetas con cuotas,
+débito, efectivo, saldo de Mercado Pago y PIX en Brasil. Es el [DTC Starter oficial de Medusa](https://github.com/medusajs/dtc-starter)
+con Mercado Pago integrado; el resto de la tienda (catálogo, carrito, cuentas, pedidos) queda igual.
 
-# Medusa DTC Starter
+## Qué agrega
 
-A production-ready monorepo starter for direct-to-consumer ecommerce stores powered by Medusa and Next.js. Includes a fully featured storefront with product browsing, cart, checkout, customer accounts, and order management.
+- **Backend** (`apps/backend`): el plugin [`@ia-erp/medusa-payment-mercadopago`](https://www.npmjs.com/package/@ia-erp/medusa-payment-mercadopago)
+  con un proveedor por país (`pp_mercadopago_cl`, `pp_mercadopago_ar`, …) y la pantalla **Configuración → Mercado Pago**
+  del admin para conectar la cuenta.
+- **Storefront** (`apps/storefront`):
+  - «Mercado Pago» en el paso de pago y el botón **Pay with Mercado Pago**, que lleva al comprador a Checkout Pro
+    (si el total del carro cambió, actualiza el cobro antes de redirigir).
+  - `/api/mercadopago-return`: al volver de Mercado Pago completa el pedido y muestra la confirmación. Si el pago fue
+    rechazado vuelve al paso de pago con un aviso; si está pendiente (por ejemplo un pago en efectivo) muestra
+    `/checkout/mercadopago`, que reintenta solo.
 
-## Features
+Archivos del storefront: `src/lib/constants.tsx`, `src/lib/data/mercadopago.ts`,
+`src/modules/checkout/components/payment-button/` (`index.tsx` y `mercadopago-payment-button.tsx`),
+`src/modules/checkout/components/payment/index.tsx`, `src/app/api/mercadopago-return/route.ts` y
+`src/app/[countryCode]/(checkout)/checkout/mercadopago/page.tsx`.
 
-- All of [Medusa's commerce features](https://docs.medusajs.com/resources/commerce-modules)
-- Multi-region support with automatic country detection
-- Product catalog with variant selection
-- Cart with promotion codes
-- Multi-step checkout with shipping and payment
-- Customer accounts with order history and address management
-- Order transfer between accounts
+## Puesta en marcha
 
-## Getting Started
-
-### Deploy with Medusa Cloud
-
-The fastest way to get started is deploying with [Medusa Cloud](https://cloud.medusajs.com):
-
-1. [Create a Medusa Cloud account](https://cloud.medusajs.com)
-2. Deploy this starter directly from your dashboard
-
-### Local Installation
-
-> **Prerequisites:**
->
-> - [Node.js](https://nodejs.org/) v22.22+
-> - [PostgreSQL](https://www.postgresql.org/) v15+
-> - [pnpm](https://pnpm.io/) v10+
-
-1. Clone the repository and install dependencies:
+Requisitos: Node 22+, pnpm, PostgreSQL y Redis (igual que el DTC Starter).
 
 ```bash
-git clone https://github.com/medusajs/dtc-starter.git
-cd dtc-starter
 pnpm install
-```
-
-2. Set up environment variables for the backend:
-
-```bash
-cp apps/backend/.env.template apps/backend/.env
-```
-
-3. Set the database URL in `apps/backend/.env`:
-
-```bash
-# Replace with actual database URL, make sure the database exists.
-DATABASE_URL=postgres://postgres:@localhost:5432/medusa-dtc-starter
-```
-
-4. Run migrations (this also seeds initial store data):
-
-```bash
-cd apps/backend
-pnpm medusa db:migrate
-```
-
-5. Add admin user:
-
-```bash
-cd apps/backend
-pnpm medusa user -e admin@test.com -p supersecret
-```
-
-6. Start Medusa backend:
-
-```bash
-cd apps/backend
-pnpm dev
-```
-
-7. Open the admin dashboard at `localhost:9000/app` and log in. Retrieve your publishable API key at Settings > Publishable API key.
-
-8. Set up environment variables for the storefront:
-
-```bash
+cp apps/backend/.env.template apps/backend/.env       # completar DATABASE_URL, secretos y Mercado Pago (abajo)
 cp apps/storefront/.env.template apps/storefront/.env.local
+pnpm --filter @dtc/backend exec medusa db:migrate
+pnpm --filter @dtc/backend seed                       # datos de ejemplo
+pnpm dev                                              # backend en :9000, tienda en :8000
 ```
 
-9. Update `apps/storefront/.env.local` with your Medusa publishable API key:
+### Variables de Mercado Pago (`apps/backend/.env`)
 
-```bash
-NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_6c3...
-```
+| Variable | Para qué |
+|---|---|
+| `MP_CONEXION_CLAVE` | Clave aleatoria (≥ 24 caracteres) para cifrar las llaves de las cuentas conectadas. `openssl rand -base64 32` |
+| `MEDUSA_BACKEND_URL` | URL pública del backend: Mercado Pago avisa ahí de cada pago (`/hooks/payment/mercadopago_<país>`). |
+| `STOREFRONT_URL` | URL pública de la tienda: Mercado Pago devuelve al comprador a `/api/mercadopago-return`. |
 
-10. Start the storefront:
+`STORE_CORS` y `AUTH_CORS` deben incluir la URL de la tienda.
 
-```bash
-cd apps/storefront
-pnpm dev
-```
+### Conectar la cuenta de Mercado Pago
 
-The storefront runs on `http://localhost:8000`.
+En el admin (`http://localhost:9000/app`) → **Configuración → Mercado Pago**:
 
-You can also start both the backend and storefront from the root:
+- **Chile: «Conectar con Mercado Pago».** Se inicia sesión en Mercado Pago, se autoriza y listo.
+- **Todos los países: «Usar mi aplicación».** El admin muestra los pasos para crear una aplicación en Mercado Pago
+  Developers (Checkout Pro, API «Preferences»), la URL de webhook para pegar y dos campos: Access Token de producción y
+  clave secreta de webhooks.
 
-```bash
-pnpm dev
-```
+Luego, en **Configuración → Regiones**, habilite «Mercado Pago (`pp_mercadopago_<país>`)» en la región del país. Cada
+región debe cobrar en la moneda de su país (CLP, ARS, BRL, COP, MXN, PEN, UYU) y tener una opción de envío.
 
-## Project Structure
+En la tienda, agregue el país a `NEXT_PUBLIC_DEFAULT_REGION` (por ejemplo `cl`) o deje que la detección por país lo elija.
 
-```text
-apps/
-├── backend/      # Medusa application: API routes, workflows, modules, admin extensions
-└── storefront/   # Next.js storefront (optional)
-```
+## Probar sin dinero real
 
-## Building with AI Agents
+1. En Mercado Pago Developers → **Cuentas de prueba**, cree un vendedor y un comprador del mismo país.
+2. Conecte el vendedor de prueba con «Usar mi aplicación» (sus credenciales de producción son de prueba).
+3. Compre en la tienda con el correo del comprador (`test_user_<número>@testuser.com`) y pague en Checkout Pro con su
+   sesión iniciada.
 
-This repo is set up for AI coding agents such as Claude Code, Cursor, and Codex:
+Mercado Pago sólo devuelve solo al comprador a la tienda si la URL es **https**. En local (`http://localhost`) abra
+`http://localhost:8000/api/mercadopago-return?session=<id de la sesión de pago>` después de pagar, o use un túnel https.
 
-- [`AGENTS.md`](./AGENTS.md) holds the project's commands, conventions, and off-limits paths. `CLAUDE.md` points to it.
-- Installed `@medusajs/*` packages ship their own `AGENTS.md` in `node_modules`, documenting the API of the exact version you have installed.
-- Install the [Medusa agent skills](https://docs.medusajs.com/learn/introduction/build-with-llms-ai/agentic-skills) and [MCP server](https://docs.medusajs.com/learn/introduction/build-with-llms-ai/mcp-server) for documentation-backed answers:
+Probado de punta a punta en noviembre de 2026: compra en Chile (CLP 19.980, tarjeta), pedido creado con el pago
+capturado.
 
-```bash
-claude mcp add --transport http medusa https://docs.medusajs.com/mcp
-```
+## Créditos
 
-- If you deploy on [Medusa Cloud](https://cloud.medusajs.com), add the Medusa Cloud MCP server so your agent can inspect deployments, build and runtime logs, environment variables, and your store's data. It authenticates with your Medusa Cloud account:
+- Base: [Medusa DTC Starter](https://github.com/medusajs/dtc-starter) (MIT, Medusa). Su README original está en
+  [`README.dtc-starter.md`](./README.dtc-starter.md).
+- Mercado Pago: [IA ERP](https://ia-erp.cl) — [`medusa-payment-mercadopago`](https://github.com/KSS-Develop/medusa-payment-mercadopago).
 
-```bash
-claude mcp add --transport http medusa-cloud https://cloud.medusajs.com/mcp
-```
-
-## Configuration
-
-The storefront is configured via environment variables in `apps/storefront/.env.local`:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | Publishable API key from your Medusa backend | — |
-| `NEXT_PUBLIC_MEDUSA_BACKEND_URL` | URL of your Medusa backend | `http://localhost:9000` |
-| `NEXT_PUBLIC_DEFAULT_REGION` | Default region country code | `dk` |
-| `NEXT_PUBLIC_BASE_URL` | Base URL of the storefront | `https://localhost:8000` |
-| `NEXT_PUBLIC_STRIPE_KEY` | Stripe publishable key (optional) | — |
-| `NEXT_PUBLIC_ADYEN_CLIENT_KEY` | Adyen client key (optional), when the Adyen payment provider is registered in the backend | — |
-| `NEXT_PUBLIC_ADYEN_ENVIRONMENT` | Adyen environment, `test` or `live` (optional) | `test` |
-
-## Resources
-
-- [Medusa Documentation](https://docs.medusajs.com)
-- [Medusa Cloud](https://cloud.medusajs.com)
-- [Build with AI agents](https://docs.medusajs.com/learn/introduction/build-with-llms-ai)
-- [Medusa docs for LLMs (`llms.txt`)](https://docs.medusajs.com/llms.txt)
+Licencia MIT.

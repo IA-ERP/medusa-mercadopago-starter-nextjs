@@ -17,6 +17,7 @@
   "dependencies": {
     "@adyen/adyen-web": "^6.46.0",
     "@headlessui/react": "^2.2.0",
+    "@ia-erp/medusa-mercadopago-storefront": "^0.1.1",
     "@medusajs/icons": "2.23.0",
     "@medusajs/instantsearch-adapter": "2.23.0",
     "@medusajs/js-sdk": "2.23.0",

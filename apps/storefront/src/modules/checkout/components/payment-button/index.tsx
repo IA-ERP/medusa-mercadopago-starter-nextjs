@@ -1,6 +1,6 @@
 "use client"
 
-import { isAdyen, isManual, isStripeLike } from "@lib/constants"
+import { isAdyen, isManual, isMercadoPago, isStripeLike } from "@lib/constants"
 import { placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
@@ -10,6 +10,7 @@ import React, { useState } from "react"
 import ErrorMessage from "../error-message"
 import { getPaymentErrorMessage } from "@lib/util/payment-error"
 import AdyenPaymentButton from "./adyen-payment-button"
+import MercadoPagoPaymentButton from "./mercadopago-payment-button"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -43,6 +44,13 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <AdyenPaymentButton
           notReady={notReady}
           cart={cart}
+          data-testid={dataTestId}
+        />
+      )
+    case isMercadoPago(paymentSession?.provider_id):
+      return (
+        <MercadoPagoPaymentButton
+          notReady={notReady}
           data-testid={dataTestId}
         />
       )

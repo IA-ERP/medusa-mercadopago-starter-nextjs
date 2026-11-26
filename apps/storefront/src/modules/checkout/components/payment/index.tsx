@@ -110,6 +110,16 @@ const Payment = ({
     setError(null)
   }, [isOpen])
 
+  // Back from Mercado Pago with a rejected or cancelled payment (see /api/mercadopago-return).
+  const mercadoPagoError = searchParams.get("mp_error")
+  useEffect(() => {
+    if (mercadoPagoError) {
+      setError(
+        "Mercado Pago did not approve the payment. Try again with another card or payment method."
+      )
+    }
+  }, [mercadoPagoError])
+
   return (
     <div className="bg-white">
       <div className="flex flex-row items-center justify-between mb-6">

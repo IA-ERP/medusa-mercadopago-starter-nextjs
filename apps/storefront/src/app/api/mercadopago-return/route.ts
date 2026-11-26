@@ -1,0 +1,84 @@
+import { sdk } from "@lib/config"
+import { placeOrder } from "@lib/data/cart"
+import { getAuthHeaders, getCartId } from "@lib/data/cookies"
+import { isMercadoPago } from "@lib/constants"
+import { HttpTypes } from "@medusajs/types"
+import { unstable_rethrow } from "next/navigation"
+import { NextRequest, NextResponse } from "next/server"
+
+// Mercado Pago sends the customer back here (return_url of the backend provider:
+// `${STOREFRONT_URL}/api/mercadopago-return?session={session_id}`). The cart cookie is SameSite=Lax, so
+// it arrives with this top-level redirect. Placing the order redirects to the confirmation page; if
+// Mercado Pago has not approved the payment yet (cash vouchers, or the webhook is still on its way),
+// the customer waits on /checkout/mercadopago, which retries here.
+const MAX_INTENTOS = 12
+
+export async function GET(req: NextRequest) {
+  const { origin, searchParams } = req.nextUrl
+  const sessionId = searchParams.get("session") ?? ""
+  const intento = Math.max(0, Number(searchParams.get("intento") ?? 0) || 0)
+  const cartId = await getCartId()
+
+  const esperar = (cc: string, estado: string) => {
+    const params = new URLSearchParams({ session: sessionId, intento: String(intento + 1), estado })
+    return NextResponse.redirect(`${origin}/${cc}/checkout/mercadopago?${params}`)
+  }
+
+  if (!cartId || !/^payses_[A-Za-z0-9]+$/.test(sessionId)) {
+    // Another browser (e.g. the Mercado Pago app): the webhook will still place the order.
+    return NextResponse.redirect(`${origin}/checkout/mercadopago?estado=sin-carro`)
+  }
+
+  const leerCarro = async () =>
+    sdk.client
+      .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
+        method: "GET",
+        query: {
+          fields:
+            "id,completed_at,*shipping_address,*region.countries,*payment_collection.payment_sessions",
+        },
+        headers: { ...(await getAuthHeaders()) },
+        cache: "no-store",
+      })
+      .then(({ cart }) => cart)
+      .catch(() => null)
+
+  const cart = await leerCarro()
+  const sesion = cart?.payment_collection?.payment_sessions?.find(
+    (s) => isMercadoPago(s.provider_id) && s.data?.session_id === sessionId
+  )
+  const cc = (
+    cart?.shipping_address?.country_code ??
+    cart?.region?.countries?.[0]?.iso_2 ??
+    ""
+  ).toLowerCase()
+  const prefijo = cc ? `/${cc}` : ""
+
+  if (!cart || !sesion) {
+    return NextResponse.redirect(`${origin}${prefijo}/cart`)
+  }
+
+  try {
+    // Redirects to /[countryCode]/order/[id]/confirmed when the payment is approved.
+    await placeOrder(cart.id)
+  } catch (error) {
+    unstable_rethrow(error)
+  }
+
+  // Not placed: read what Mercado Pago reported for the session.
+  const despues = await leerCarro()
+  const actual = despues?.payment_collection?.payment_sessions?.find(
+    (s) => s.data?.session_id === sessionId
+  )
+  const estado = String(actual?.data?.status ?? "")
+
+  if (estado === "rejected" || estado === "cancelled") {
+    return NextResponse.redirect(`${origin}${prefijo}/checkout?step=payment&mp_error=${estado}`)
+  }
+
+  if (intento >= MAX_INTENTOS) {
+    return esperar(cc, "pendiente")
+  }
+
+  return esperar(cc, actual?.data?.status_detail === "pending_waiting_payment" ? "pendiente" : "procesando")
+}
