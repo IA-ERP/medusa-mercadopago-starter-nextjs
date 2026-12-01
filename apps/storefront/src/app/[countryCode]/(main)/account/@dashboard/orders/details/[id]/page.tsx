@@ -1,4 +1,5 @@
 import { retrieveOrder } from "@lib/data/orders"
+import TaxDocumentDetails from "@modules/order/components/tax-document-details"
 import OrderDetailsTemplate from "@modules/order/templates/order-details-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -29,5 +30,10 @@ export default async function OrderDetailPage(props: Props) {
     notFound()
   }
 
-  return <OrderDetailsTemplate order={order} />
+  return (
+    <OrderDetailsTemplate
+      order={order}
+      taxDocument={<TaxDocumentDetails orderId={order.id} />}
+    />
+  )
 }

@@ -13,14 +13,18 @@ con Mercado Pago integrado; el resto de la tienda (catálogo, carrito, cuentas, 
 ## Qué agrega
 
 - **Backend** (`apps/backend`): el plugin [`@ia-erp/medusa-payment-mercadopago`](https://www.npmjs.com/package/@ia-erp/medusa-payment-mercadopago)
-  con un proveedor por país (`pp_mercadopago_cl`, `pp_mercadopago_ar`, …) y la pantalla **Configuración → Mercado Pago**
-  del admin para conectar la cuenta.
+  con un proveedor por país (`pp_mercadopago_cl`, `pp_mercadopago_ar`, …), la pantalla **Configuración → Mercado Pago**
+  del admin, el script `pais-mercadopago.ts` para dejar un país listo en un comando e integración opcional de
+  **Facturación Electrónica SII Chile con IA ERP** ([`docs.ia-erp.cl`](https://docs.ia-erp.cl)).
 - **Storefront** (`apps/storefront`):
   - «Mercado Pago» en el paso de pago y el botón **Pay with Mercado Pago**, que lleva al comprador a Checkout Pro
     (si el total del carro cambió, actualiza el cobro antes de redirigir).
   - `/api/mercadopago-return`: al volver de Mercado Pago completa el pedido y muestra la confirmación. Si el pago fue
     rechazado vuelve al paso de pago con un aviso; si está pendiente (por ejemplo un pago en efectivo) muestra
     `/checkout/mercadopago`, que reintenta solo.
+  - Selector opcional **Boleta electrónica (39) vs Factura electrónica (33)** en checkout Chile con autocompletado de
+    razón social y giro desde el SII (`GET /api/iaerp/contribuyente`), más descarga protegida del PDF timbrado en la
+    confirmación del pedido.
 
 Archivos del storefront: `src/lib/constants.tsx`, `src/lib/data/mercadopago.ts`,
 `src/modules/checkout/components/payment-button/` (`index.tsx` y `mercadopago-payment-button.tsx`),
@@ -36,8 +40,9 @@ pnpm install
 cp apps/backend/.env.template apps/backend/.env       # completar DATABASE_URL, secretos y Mercado Pago (abajo)
 cp apps/storefront/.env.template apps/storefront/.env.local
 pnpm --filter @dtc/backend exec medusa db:migrate
-pnpm --filter @dtc/backend seed                       # datos de ejemplo
-pnpm dev                                              # backend en :9000, tienda en :8000
+pnpm --filter @dtc/backend seed                                                    # datos de ejemplo
+pnpm --filter @dtc/backend exec medusa exec ./src/scripts/pais-mercadopago.ts cl   # ar, br, cl, co, mx, pe o uy
+pnpm dev                                                                           # backend en :9000, tienda en :8000
 ```
 
 ### Variables de Mercado Pago (`apps/backend/.env`)
@@ -47,8 +52,22 @@ pnpm dev                                              # backend en :9000, tienda
 | `MP_CONEXION_CLAVE` | Clave aleatoria (≥ 24 caracteres) para cifrar las llaves de las cuentas conectadas. `openssl rand -base64 32` |
 | `MEDUSA_BACKEND_URL` | URL pública del backend: Mercado Pago avisa ahí de cada pago (`/hooks/payment/mercadopago_<país>`). |
 | `STOREFRONT_URL` | URL pública de la tienda: Mercado Pago devuelve al comprador a `/api/mercadopago-return`. |
+| `IAERP_DTE_API_KEY` | *(Opcional, Chile)* API key de [IA ERP DTE](https://docs.ia-erp.cl): `sk_test_…` para Sandbox (sin tocar SII) o `sk_live_…` para emisión real. |
+| `IAERP_DTE_BASE_URL` | *(Opcional)* Por defecto `https://dte.ia-erp.cl`. |
+| `IAERP_STOREFRONT_SECRET` | *(Opcional, Chile)* Secreto compartido (≥ 24 chars, mismo valor en `apps/backend/.env` y `apps/storefront/.env.local`) para firmar la consulta y descarga del PDF tributario en compras de invitados. |
 
 `STORE_CORS` y `AUTH_CORS` deben incluir la URL de la tienda.
+
+### Facturación electrónica Chile con IA ERP (opcional)
+
+Si vendes en Chile (CLP) y defines `IAERP_DTE_API_KEY` en `apps/backend/.env`, el starter habilita automáticamente:
+
+- **Selector Boleta (39) vs Factura (33)** en el checkout, con validación de RUT chileno y botón **Buscar en SII** (`GET /v1/contribuyente/{rut}` vía proxy server-side en Medusa; la llave nunca se expone al navegador).
+- **Emisión automática e idempotente** (`POST https://dte.ia-erp.cl/v1/dte` con `Idempotency-Key: medusa_order_<id>`) al capturarse el pago en CLP.
+- **Nota de Crédito electrónica (61)** automática al reembolsar el total de un pedido.
+- **Descarga protegida del PDF timbrado** desde la confirmación del pedido (`/api/iaerp/orders/<id>/pdf`, restringida al comprador).
+
+Para probar sin tocar el SII ni consumir folios CAF, usa una llave Sandbox (`sk_test_…`). Documentación completa: [docs.ia-erp.cl](https://docs.ia-erp.cl) · Estado del servicio: [status.ia-erp.cl](https://status.ia-erp.cl).
 
 ### Conectar la cuenta de Mercado Pago
 
@@ -81,6 +100,6 @@ capturado.
 
 - Base: [Medusa DTC Starter](https://github.com/medusajs/dtc-starter) (MIT, Medusa). Su README original está en
   [`README.dtc-starter.md`](./README.dtc-starter.md).
-- Mercado Pago: [IA ERP](https://ia-erp.cl) — [`medusa-payment-mercadopago`](https://github.com/KSS-Develop/medusa-payment-mercadopago).
+- Mercado Pago y Facturación DTE: [IA ERP](https://ia-erp.cl) · [Docs API DTE](https://docs.ia-erp.cl) · [`medusa-payment-mercadopago`](https://github.com/IA-ERP/medusa-payment-mercadopago).
 
 Licencia MIT.

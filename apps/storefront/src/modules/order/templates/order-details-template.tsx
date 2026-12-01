@@ -12,10 +12,12 @@ import React from "react"
 
 type OrderDetailsTemplateProps = {
   order: HttpTypes.StoreOrder
+  taxDocument?: React.ReactNode
 }
 
 const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   order,
+  taxDocument,
 }) => {
   return (
     <div className="flex flex-col justify-center gap-y-4">
@@ -37,6 +39,7 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         <Items order={order} />
         <ShippingDetails order={order} />
         <OrderSummary order={order} />
+        {taxDocument}
         <Help />
       </div>
     </div>

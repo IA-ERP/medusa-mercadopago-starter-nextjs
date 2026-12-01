@@ -138,3 +138,29 @@ export const removeCartId = async () => {
     maxAge: -1,
   })
 }
+
+export const setRecentOrderCookie = async (orderId: string, email: string) => {
+  if (!orderId || !email) return
+  const cookies = await nextCookies()
+  cookies.set("_medusa_recent_order", JSON.stringify({ id: orderId, email }), {
+    maxAge: 60 * 60 * 24,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+}
+
+export const getRecentOrderEmail = async (orderId: string): Promise<string | null> => {
+  try {
+    const cookies = await nextCookies()
+    const raw = cookies.get("_medusa_recent_order")?.value
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { id?: string; email?: string }
+    if (parsed.id === orderId && typeof parsed.email === "string" && parsed.email.includes("@")) {
+      return parsed.email
+    }
+    return null
+  } catch {
+    return null
+  }
+}

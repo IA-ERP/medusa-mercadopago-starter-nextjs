@@ -58,3 +58,4 @@ Thumbs.db
 # Generados por Next.js 16 al iniciar
 apps/storefront/AGENTS.md
 apps/storefront/CLAUDE.md
+*.tsbuildinfo

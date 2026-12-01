@@ -20,8 +20,9 @@ export async function GET(req: NextRequest) {
   const cartId = await getCartId()
 
   const esperar = (cc: string, estado: string) => {
+    const pref = cc ? `/${cc}` : ""
     const params = new URLSearchParams({ session: sessionId, intento: String(intento + 1), estado })
-    return NextResponse.redirect(`${origin}/${cc}/checkout/mercadopago?${params}`)
+    return NextResponse.redirect(`${origin}${pref}/checkout/mercadopago?${params}`)
   }
 
   if (!cartId) {

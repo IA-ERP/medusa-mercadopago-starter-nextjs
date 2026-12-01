@@ -3,11 +3,13 @@
 import { Heading, Text, clx } from "@modules/common/components/ui"
 
 import PaymentButton from "../payment-button"
+import { useTaxDocumentBlocker } from "../tax-document/context"
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
 
 const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
   const searchParams = useSearchParams()
+  const { blocked: taxDocumentPending } = useTaxDocumentBlocker()
 
   const isOpen = searchParams.get("step") === "review"
 
@@ -47,7 +49,17 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
               </Text>
             </div>
           </div>
-          <PaymentButton cart={cart} data-testid="submit-order-button" />
+          {taxDocumentPending ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-small-regular text-amber-900"
+            >
+              Tienes datos de <strong>Factura electrónica (33)</strong> pendientes de guardar.
+              Pulsa <strong>«Guardar datos de Factura»</strong> arriba antes de completar el pago.
+            </div>
+          ) : (
+            <PaymentButton cart={cart} data-testid="submit-order-button" />
+          )}
         </>
       )}
     </div>
