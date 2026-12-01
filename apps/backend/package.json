@@ -22,6 +22,7 @@
     "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit"
   },
   "dependencies": {
+    "@ia-erp/medusa-fulfillment-zipnova": "^0.1.0",
     "@ia-erp/medusa-payment-mercadopago": "^0.3.0",
     "@medusajs/admin-sdk": "2.23.0",
     "@medusajs/admin-shared": "2.23.0",

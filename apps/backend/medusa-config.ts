@@ -8,6 +8,24 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 const STOREFRONT_URL = process.env.STOREFRONT_URL || 'http://localhost:8000'
 const PAISES_MERCADOPAGO = ['AR', 'BR', 'CL', 'CO', 'MX', 'PE', 'UY']
 
+// Envíos opcionales con Zipnova (@ia-erp/medusa-fulfillment-zipnova) para AR, CL o MX.
+// Sólo se activa al definir ZIPNOVA_ACCOUNT_ID, ZIPNOVA_ORIGIN_ID y credenciales (OAuth2 o Basic Auth);
+// conserva fulfillment-manual para no alterar el seed ni las opciones manuales.
+const ZIPNOVA_COUNTRY = (process.env.ZIPNOVA_COUNTRY || 'CL').trim().toUpperCase()
+const ZIPNOVA_ACCOUNT_ID = Number(process.env.ZIPNOVA_ACCOUNT_ID)
+const ZIPNOVA_ORIGIN_ID = Number(process.env.ZIPNOVA_ORIGIN_ID)
+const ZIPNOVA_HAS_AUTH = Boolean(
+  process.env.ZIPNOVA_ACCESS_TOKEN?.trim() ||
+    (process.env.ZIPNOVA_API_TOKEN?.trim() && process.env.ZIPNOVA_API_SECRET?.trim())
+)
+const ZIPNOVA_ACTIVO =
+  ['AR', 'CL', 'MX'].includes(ZIPNOVA_COUNTRY) &&
+  Number.isInteger(ZIPNOVA_ACCOUNT_ID) &&
+  ZIPNOVA_ACCOUNT_ID > 0 &&
+  Number.isInteger(ZIPNOVA_ORIGIN_ID) &&
+  ZIPNOVA_ORIGIN_ID > 0 &&
+  ZIPNOVA_HAS_AUTH
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
@@ -37,5 +55,35 @@ module.exports = defineConfig({
         })),
       },
     },
+    ...(ZIPNOVA_ACTIVO
+      ? [
+          {
+            resolve: '@medusajs/medusa/fulfillment',
+            options: {
+              providers: [
+                { resolve: '@medusajs/medusa/fulfillment-manual', id: 'manual' },
+                {
+                  resolve: '@ia-erp/medusa-fulfillment-zipnova/providers/zipnova',
+                  id: ZIPNOVA_COUNTRY.toLowerCase(),
+                  options: {
+                    country: ZIPNOVA_COUNTRY,
+                    accountId: ZIPNOVA_ACCOUNT_ID,
+                    originId: ZIPNOVA_ORIGIN_ID,
+                    ...(process.env.ZIPNOVA_ACCESS_TOKEN?.trim()
+                      ? { accessToken: process.env.ZIPNOVA_ACCESS_TOKEN.trim() }
+                      : {
+                          apiToken: process.env.ZIPNOVA_API_TOKEN?.trim(),
+                          apiSecret: process.env.ZIPNOVA_API_SECRET?.trim(),
+                        }),
+                    ...(process.env.ZIPNOVA_DEFAULT_DOCUMENT?.trim()
+                      ? { defaultDocument: process.env.ZIPNOVA_DEFAULT_DOCUMENT.trim() }
+                      : {}),
+                  },
+                },
+              ],
+            },
+          },
+        ]
+      : []),
   ],
 })

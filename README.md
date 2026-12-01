@@ -14,8 +14,9 @@ con Mercado Pago integrado; el resto de la tienda (catálogo, carrito, cuentas, 
 
 - **Backend** (`apps/backend`): el plugin [`@ia-erp/medusa-payment-mercadopago`](https://www.npmjs.com/package/@ia-erp/medusa-payment-mercadopago)
   con un proveedor por país (`pp_mercadopago_cl`, `pp_mercadopago_ar`, …), la pantalla **Configuración → Mercado Pago**
-  del admin, el script `pais-mercadopago.ts` para dejar un país listo en un comando e integración opcional de
-  **Facturación Electrónica SII Chile con IA ERP** ([`docs.ia-erp.cl`](https://docs.ia-erp.cl)).
+  del admin, el script `pais-mercadopago.ts` para dejar un país listo en un comando, envíos opcionales con
+  [`@ia-erp/medusa-fulfillment-zipnova`](https://www.npmjs.com/package/@ia-erp/medusa-fulfillment-zipnova) (`AR`, `CL`, `MX`)
+  e integración opcional de **Facturación Electrónica SII Chile con IA ERP** ([`docs.ia-erp.cl`](https://docs.ia-erp.cl)).
 - **Storefront** (`apps/storefront`):
   - «Mercado Pago» en el paso de pago y el botón **Pay with Mercado Pago**, que lleva al comprador a Checkout Pro
     (si el total del carro cambió, actualiza el cobro antes de redirigir).
@@ -68,6 +69,15 @@ Si vendes en Chile (CLP) y defines `IAERP_DTE_API_KEY` en `apps/backend/.env`, e
 - **Descarga protegida del PDF timbrado** desde la confirmación del pedido (`/api/iaerp/orders/<id>/pdf`, restringida al comprador).
 
 Para probar sin tocar el SII ni consumir folios CAF, usa una llave Sandbox (`sk_test_…`). Documentación completa: [docs.ia-erp.cl](https://docs.ia-erp.cl) · Estado del servicio: [status.ia-erp.cl](https://status.ia-erp.cl).
+
+### Envíos con Zipnova — AR, CL y MX (opcional)
+
+El starter incluye [`@ia-erp/medusa-fulfillment-zipnova`](https://www.npmjs.com/package/@ia-erp/medusa-fulfillment-zipnova) (cotización en vivo, multicourier, flota propia, creación y cancelación de envíos). Para activarlo, define en `apps/backend/.env`:
+
+- `ZIPNOVA_COUNTRY` (`AR`, `CL` o `MX`), `ZIPNOVA_ACCOUNT_ID`, `ZIPNOVA_ORIGIN_ID`
+- `ZIPNOVA_API_TOKEN` + `ZIPNOVA_API_SECRET` (o `ZIPNOVA_ACCESS_TOKEN` para OAuth2)
+
+Luego agrega `fp_zipnova_<país>` en las opciones de envío desde el admin de Medusa. Si no defines esas variables, el starter sigue operando con el proveedor manual sin cambios.
 
 ### Conectar la cuenta de Mercado Pago
 
