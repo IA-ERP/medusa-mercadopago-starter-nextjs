@@ -122,7 +122,7 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
   }
 
   const currencyCodes: string[] = (
-    stores[0]?.supported_currencies ?? []
+    (stores[0]?.supported_currencies ?? []) as Array<{ currency_code?: string } | null | undefined>
   )
     .map((currency) => currency?.currency_code)
     .filter((code): code is string => Boolean(code))
@@ -208,7 +208,7 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
     .map((option) => ({
       id: option.id as string,
       title: option.title as string,
-      values: (option.values ?? [])
+      values: ((option.values ?? []) as Array<{ value?: string } | null | undefined>)
         .map((value) => value?.value)
         .filter((value): value is string => Boolean(value)),
     }))

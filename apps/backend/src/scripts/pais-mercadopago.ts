@@ -39,7 +39,8 @@ export default async function paisMercadoPago({ container, args }: ExecArgs) {
 
   // Moneda de la tienda.
   const { data: [store] } = await query.graph({ entity: "store", fields: ["id", "supported_currencies.*"] })
-  const monedas = (store.supported_currencies ?? []).filter((m): m is NonNullable<typeof m> => !!m)
+  const monedas = ((store.supported_currencies ?? []) as Array<{ currency_code: string; is_default?: boolean } | null | undefined>)
+    .filter((m): m is { currency_code: string; is_default?: boolean } => !!m)
   if (!monedas.some((m) => m.currency_code === moneda)) {
     await updateStoresWorkflow(container).run({
       input: {
@@ -57,7 +58,9 @@ export default async function paisMercadoPago({ container, args }: ExecArgs) {
 
   // Región del país, con Mercado Pago como medio de pago.
   const { data: regiones } = await query.graph({ entity: "region", fields: ["id", "name", "countries.iso_2"] })
-  const existente = regiones.find((r) => r.countries?.some((c) => c?.iso_2 === pais))
+  const existente = regiones.find((r) =>
+    ((r.countries ?? []) as Array<{ iso_2?: string } | null | undefined>).some((c) => c?.iso_2 === pais)
+  )
   if (existente) {
     logger.info(`La región «${existente.name}» ya incluye ${nombre}: habilite Mercado Pago en ella desde el admin si falta.`)
   } else {
